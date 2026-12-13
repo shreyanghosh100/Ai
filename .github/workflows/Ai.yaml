@@ -1,0 +1,142 @@
+name: Run Qwen Robot Assistant
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - server-info.txt
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-llama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      # 1. Checkout repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Install dependencies
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl
+          python3 -m pip install --break-system-packages gdown
+
+      # 3. Check Docker
+      - name: Check Docker installation
+        run: |
+          docker --version
+          docker info
+
+      # 4. Download model from Google Drive
+      - name: Download Qwen model
+        run: |
+          mkdir -p models
+
+          gdown --folder \
+            "https://drive.google.com/drive/folders/1LN91IEtcHpqcbBqcuNnHp1VL4JujPneD" \
+            -O models/
+
+          if [ ! -s models/Ai_model.gguf ]; then
+            echo "ERROR: Ai_model.gguf not found!"
+            ls -lh models/
+            exit 1
+          fi
+
+          mv models/Ai_model.gguf models/model.gguf
+
+          echo "Model downloaded:"
+          ls -lh models/model.gguf
+
+      # 5. Download llama.cpp server
+      - name: Download llama.cpp
+        run: |
+          docker pull ghcr.io/ggml-org/llama.cpp:server
+
+      # 6. Start Qwen text assistant
+      - name: Start Qwen server
+        run: |
+          docker run -d \
+            --name llama-server \
+            -p 8080:8080 \
+            -v "$PWD/models:/models" \
+            ghcr.io/ggml-org/llama.cpp:server \
+            -m /models/model.gguf \
+            --host 0.0.0.0 \
+            --port 8080 \
+            -c 4096 \
+            -ngl 0
+
+      # 7. Wait for server health
+      - name: Wait for server
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8080/health; then
+              echo "Qwen server is ready!"
+              exit 0
+            fi
+
+            sleep 5
+          done
+
+          echo "Server failed to start."
+          docker logs llama-server
+          exit 1
+
+      # 8. Get public IP
+      - name: Get server IP
+        id: server
+        run: |
+          IP=$(curl -4 -fsS https://api.ipify.org)
+
+          if [ -z "$IP" ]; then
+            echo "Could not retrieve public IP."
+            exit 1
+          fi
+
+          echo "ip=$IP" >> "$GITHUB_OUTPUT"
+          echo "Server IP: $IP"
+
+      # 9. Create or update server-info.txt
+      - name: Update server information
+        env:
+          SERVER_IP: ${{ steps.server.outputs.ip }}
+        run: |
+          printf '%s\n' \
+            "IP: $SERVER_IP" \
+            "Port: 8080" \
+            "URL: http://$SERVER_IP:8080" \
+            "Model: Qwen2.5 1.7B" \
+            "Type: Text Assistant" \
+            "Status: Running" \
+            > server-info.txt
+
+          cat server-info.txt
+
+      # 10. Commit server information
+      - name: Push server information
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "github-actions[bot]@users.noreply.github.com"
+
+          git add server-info.txt
+
+          if git diff --cached --quiet; then
+            echo "No changes detected."
+          else
+            git commit -m "Update robot AI server information"
+            git push origin HEAD:main
+          fi
+
+      # 11. Keep server running
+      - name: Keep server alive
+        run: |
+          echo "Qwen Robot Assistant is running!"
+          sleep 19800
