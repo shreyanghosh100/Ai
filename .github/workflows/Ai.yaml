@@ -34,6 +34,8 @@ jobs:
           docker --version
           docker info
 
+      
+      
       # 4. Download model from Google Drive
       - name: Download Qwen model
         run: |
@@ -43,16 +45,20 @@ jobs:
             "https://drive.google.com/drive/folders/1LN91IEtcHpqcbBqcuNnHp1VL4JujPneD" \
             -O models/
 
-          if [ ! -s models/Ai_model.gguf ]; then
+          MODEL_PATH=$(find models -type f -name "Ai_model.gguf" -print -quit)
+
+          if [ -z "$MODEL_PATH" ] || [ ! -s "$MODEL_PATH" ]; then
             echo "ERROR: Ai_model.gguf not found!"
-            ls -lh models/
+            find models -maxdepth 4 -type f
             exit 1
           fi
 
-          mv models/Ai_model.gguf models/model.gguf
+          mv "$MODEL_PATH" models/model.gguf
 
           echo "Model downloaded:"
           ls -lh models/model.gguf
+          
+
 
       # 5. Download llama.cpp server
       - name: Download llama.cpp
