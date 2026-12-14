@@ -1,6 +1,6 @@
-IP: 20.169.76.191
+IP: 9.234.151.115
 Port: 8080
-URL: http://20.169.76.191:8080
+URL: http://9.234.151.115:8080
 Model: Qwen2.5 1.7B
 Type: Text Assistant
 Status: Running
