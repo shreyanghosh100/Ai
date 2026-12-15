@@ -1,8 +1,4 @@
 
-# 14/11/26  1:00
-
-
-
 name: Run Qwen Robot Assistant
 
 on:
@@ -39,9 +35,7 @@ jobs:
           docker --version
           docker info
 
-      
-      
-      # 4. Download model from Google Drive
+      # 4. Download Qwen model
       - name: Download Qwen model
         run: |
           mkdir -p models
@@ -62,15 +56,23 @@ jobs:
 
           echo "Model downloaded:"
           ls -lh models/model.gguf
-          
 
+      # 5. Install Cloudflare Tunnel
+      - name: Install Cloudflare Tunnel
+        run: |
+          curl -L --fail --silent --show-error \
+            --output cloudflared.deb \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
 
-      # 5. Download llama.cpp server
+          sudo dpkg -i cloudflared.deb
+          cloudflared --version
+
+      # 6. Download llama.cpp
       - name: Download llama.cpp
         run: |
           docker pull ghcr.io/ggml-org/llama.cpp:server
 
-      # 6. Start Qwen text assistant
+      # 7. Start Qwen server WITHOUT API KEY
       - name: Start Qwen server
         run: |
           docker run -d \
@@ -84,11 +86,11 @@ jobs:
             -c 4096 \
             -ngl 0
 
-      # 7. Wait for server health
+      # 8. Wait for Qwen
       - name: Wait for server
         run: |
           for i in $(seq 1 60); do
-            if curl -sf http://localhost:8080/health; then
+            if curl -fsS http://localhost:8080/health >/dev/null; then
               echo "Qwen server is ready!"
               exit 0
             fi
@@ -100,37 +102,65 @@ jobs:
           docker logs llama-server
           exit 1
 
-      # 8. Get public IP
-      - name: Get server IP
-        id: server
+      # 9. Start Cloudflare Quick Tunnel
+      - name: Start Cloudflare Tunnel
+        id: tunnel
         run: |
-          IP=$(curl -4 -fsS https://api.ipify.org)
+          LOG="$RUNNER_TEMP/cloudflared.log"
 
-          if [ -z "$IP" ]; then
-            echo "Could not retrieve public IP."
-            exit 1
-          fi
+          cloudflared tunnel \
+            --no-autoupdate \
+            --url http://localhost:8080 \
+            --loglevel info \
+            --logfile "$LOG" \
+            > /dev/null 2>&1 &
 
-          echo "ip=$IP" >> "$GITHUB_OUTPUT"
-          echo "Server IP: $IP"
+          echo $! > "$RUNNER_TEMP/cloudflared.pid"
 
-      # 9. Create or update server-info.txt
+          for i in $(seq 1 60); do
+            TUNNEL_URL=$(grep -Eo \
+              'https://[a-zA-Z0-9-]+\.trycloudflare\.com' \
+              "$LOG" | head -n 1 || true)
+
+            if [ -n "$TUNNEL_URL" ]; then
+              echo "url=$TUNNEL_URL" >> "$GITHUB_OUTPUT"
+              echo "Cloudflare Tunnel is ready!"
+              echo "$TUNNEL_URL"
+              exit 0
+            fi
+
+            if ! kill -0 "$(cat "$RUNNER_TEMP/cloudflared.pid")" 2>/dev/null; then
+              cat "$LOG"
+              echo "Cloudflare Tunnel stopped."
+              exit 1
+            fi
+
+            sleep 2
+          done
+
+          cat "$LOG"
+          echo "Could not obtain Cloudflare URL."
+          exit 1
+
+      # 10. Save server information
       - name: Update server information
         env:
-          SERVER_IP: ${{ steps.server.outputs.ip }}
+          TUNNEL_URL: ${{ steps.tunnel.outputs.url }}
         run: |
           printf '%s\n' \
-            "IP: $SERVER_IP" \
+            "URL: $TUNNEL_URL" \
+            "API Endpoint: $TUNNEL_URL/v1/chat/completions" \
             "Port: 8080" \
-            "URL: http://$SERVER_IP:8080" \
             "Model: Qwen2.5 1.7B" \
             "Type: Text Assistant" \
+            "Authentication: None" \
+            "Transport: HTTPS via Cloudflare Tunnel" \
             "Status: Running" \
             > server-info.txt
 
           cat server-info.txt
 
-      # 10. Commit server information
+      # 11. Push server information
       - name: Push server information
         run: |
           git config user.name "github-actions[bot]"
@@ -146,8 +176,11 @@ jobs:
             git push origin HEAD:main
           fi
 
-      # 11. Keep server running
+      # 12. Keep server alive
       - name: Keep server alive
         run: |
           echo "Qwen Robot Assistant is running!"
+          echo "Cloudflare Tunnel is active."
+
           sleep 19800
+          
