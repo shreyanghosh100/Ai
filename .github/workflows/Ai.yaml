@@ -102,20 +102,24 @@ jobs:
           docker logs llama-server
           exit 1
 
+    
+      
       # 9. Start Cloudflare Quick Tunnel
       - name: Start Cloudflare Tunnel
         id: tunnel
+        shell: bash
         run: |
           LOG="$RUNNER_TEMP/cloudflared.log"
 
-          cloudflared tunnel \
+          nohup cloudflared tunnel \
             --no-autoupdate \
-            --url http://localhost:8080 \
-            --loglevel info \
-            --logfile "$LOG" \
-            > /dev/null 2>&1 &
+            --url http://127.0.0.1:8080 \
+            > "$LOG" 2>&1 < /dev/null &
 
-          echo $! > "$RUNNER_TEMP/cloudflared.pid"
+          PID=$!
+          echo "$PID" > "$RUNNER_TEMP/cloudflared.pid"
+
+          echo "Waiting for Cloudflare URL..."
 
           for i in $(seq 1 60); do
             TUNNEL_URL=$(grep -Eo \
@@ -124,23 +128,23 @@ jobs:
 
             if [ -n "$TUNNEL_URL" ]; then
               echo "url=$TUNNEL_URL" >> "$GITHUB_OUTPUT"
-              echo "Cloudflare Tunnel is ready!"
-              echo "$TUNNEL_URL"
+              echo "Tunnel ready: $TUNNEL_URL"
               exit 0
             fi
 
-            if ! kill -0 "$(cat "$RUNNER_TEMP/cloudflared.pid")" 2>/dev/null; then
+            if ! kill -0 "$PID" 2>/dev/null; then
+              echo "Cloudflare process exited!"
               cat "$LOG"
-              echo "Cloudflare Tunnel stopped."
               exit 1
             fi
 
             sleep 2
           done
 
+          echo "Tunnel URL was not found."
           cat "$LOG"
-          echo "Could not obtain Cloudflare URL."
           exit 1
+          
 
       # 10. Save server information
       - name: Update server information
