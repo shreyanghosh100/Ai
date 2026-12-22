@@ -1,0 +1,742 @@
+name: novek-fatory1
+
+on:
+  schedule:
+    - cron: "47 20 22 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: second-slit-novel
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    env:
+      MODEL_REPO: Qwen/Qwen3-14B-GGUF
+      MODEL_FILE: Qwen3-14B-Q4_K_M.gguf
+      N_CTX: "16384"
+      MAX_TOKENS: "10000"
+      N_THREADS: "4"
+      N_BATCH: "256"
+      MIN_WORDS: "1000"
+      TARGET_WORDS: "1500"
+      PROGRESS_BRANCH: novel-progress
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Free some disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /usr/share/dotnet
+          sudo apt-get clean
+          df -h
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --no-cache-dir \
+            huggingface_hub==0.27.1 \
+            reportlab==4.2.5 \
+            requests==2.32.3 \
+            llama-cpp-python==0.3.16 \
+            --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+      - name: Restore or create progress branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$PROGRESS_BRANCH" || true
+
+          if git show-ref --verify --quiet "refs/remotes/origin/$PROGRESS_BRANCH"; then
+            git checkout -B "$PROGRESS_BRANCH" "origin/$PROGRESS_BRANCH"
+          else
+            git checkout -b "$PROGRESS_BRANCH"
+          fi
+
+          mkdir -p output/chapters output/drafts output/memory output/final
+
+      - name: Download model
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import hf_hub_download
+
+          path = hf_hub_download(
+              repo_id=os.environ["MODEL_REPO"],
+              filename=os.environ["MODEL_FILE"],
+              local_dir="models",
+              local_dir_use_symlinks=False,
+          )
+          print("Downloaded model:", path)
+          PY
+          df -h
+
+      - name: Create and run novel generator
+        shell: bash
+        run: |
+          cat > /tmp/generate.py <<'PY'
+          import os
+          import re
+          import json
+          import time
+          import subprocess
+          from pathlib import Path
+          from xml.sax.saxutils import escape
+
+          import requests
+          from llama_cpp import Llama
+          from reportlab.lib.pagesizes import A4
+          from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+          from reportlab.lib.units import mm
+          from reportlab.platypus import (
+              SimpleDocTemplate, Paragraph, Spacer, PageBreak
+          )
+
+          ROOT = Path.cwd()
+          OUT = ROOT / "output"
+          CHAPTERS = OUT / "chapters"
+          DRAFTS = OUT / "drafts"
+          MEMORY = OUT / "memory"
+          FINAL = OUT / "final"
+
+          for folder in (CHAPTERS, DRAFTS, MEMORY, FINAL):
+              folder.mkdir(parents=True, exist_ok=True)
+
+          MODEL_PATH = ROOT / "models" / os.environ["MODEL_FILE"]
+          N_CTX = int(os.getenv("N_CTX", "16384"))
+          MAX_TOKENS = int(os.getenv("MAX_TOKENS", "10000"))
+          N_THREADS = int(os.getenv("N_THREADS", "4"))
+          N_BATCH = int(os.getenv("N_BATCH", "256"))
+          MIN_WORDS = int(os.getenv("MIN_WORDS", "1000"))
+          TARGET_WORDS = int(os.getenv("TARGET_WORDS", "1500"))
+          PROGRESS_BRANCH = os.getenv("PROGRESS_BRANCH", "novel-progress")
+
+          TITLES = [
+              "Childhood razor experiment",
+              "First stripes",
+              "Ruling out errors",
+              "Father's 3:12 note",
+              "Notebooks and the cost of memory",
+              "Jonah's blind tests",
+              "Rao arrives",
+              "Rao finds no trick",
+              "Rao's past",
+              "Qureshi's six-week cover",
+              "The rejected plea",
+              "Rao forgets his wife",
+              "Finding her name",
+              "The unsent report",
+              "Mother's letters",
+              "Jonah's notebook",
+              "Funding until April",
+              "The power-cut lesson",
+              "The cost of memory",
+              "Who is looking?",
+              "The last letter and breakfast",
+              "Mira shuts her eyes",
+              "Sunday breakfast",
+          ]
+          TOTAL = len(TITLES)
+
+          # The novel uses clear, natural English. It is not written like a
+          # school textbook, but a young Indian reader should understand it.
+          LANGUAGE_RULES = """
+          LANGUAGE AND READABILITY:
+          - Use normal, clear, natural English that an Indian reader aged
+            around 13 can comfortably understand.
+          - Use familiar everyday words whenever they work.
+          - Keep sentences clear. Mix short and medium-length sentences.
+          - Do not use unnecessarily difficult vocabulary, old-fashioned
+            words, or complicated literary phrases just to sound impressive.
+          - Avoid confusing idioms, slang that may not be widely understood,
+            and obscure cultural references.
+          - Explain scientific terms in simple words when they first appear.
+          - Keep the writing mature and interesting, not childish.
+          - Use correct standard English and natural dialogue.
+          - Indian characters may speak naturally, but do not force accents
+            or add random Indian words to every line.
+          - Do not simplify important emotions, ideas, or scientific facts.
+          """
+
+          SYSTEM = f"""
+          You are writing an original literary science mystery titled
+          "The Second Slit".
+
+          PREMISE:
+          Physicist Mira Sen notices interference stripes returning at
+          3:12 a.m. during an experiment. Around the same mystery, people
+          begin losing memories. The story is quiet, thoughtful, human,
+          and grounded in real science wherever possible.
+
+          CHARACTERS:
+          Mira Sen is the physicist at the centre of the story.
+          Debashish is her father.
+          Mira's deceased mother appears through memories and letters.
+          Jonah conducts blind tests.
+          Professor Rao has an important past.
+          Dr. Qureshi provides a six-week cover.
+
+          SCIENCE:
+          Explain the double-slit experiment and quantum eraser correctly.
+          Explain the difference between measurement, physical interaction,
+          which-path information, interference, and decoherence.
+          Never claim that a person's conscious mind magically changes
+          quantum results. The fictional mystery may go beyond known
+          science, but real scientific facts must stay accurate.
+
+          STORY ORDER:
+          {chr(10).join(f"{i}. {t}" for i, t in enumerate(TITLES, 1))}
+
+          STYLE:
+          - Third-person past tense.
+          - Real scenes with setting, action, dialogue and emotion.
+          - Let scientific ideas appear naturally in the story.
+          - Avoid filler, repeated scenes and repeated dialogue.
+          - Keep dates, character knowledge, relationships and objects
+            consistent across all chapters.
+          - Use the foil, green scarf, eggs and notebooks as recurring
+            objects when they fit naturally.
+          - The final three chapters should be quiet and emotionally
+            controlled. Do not rush the ending.
+          - Do not replace scenes with summaries or outlines.
+
+          {LANGUAGE_RULES}
+
+          LENGTH:
+          Aim for {TARGET_WORDS} words per chapter.
+          A chapter must have at least {MIN_WORDS} words.
+          Aim for about 1,400 to 1,600 words.
+
+          Return only the chapter title and full chapter text.
+          """
+
+          WRITER_PROMPT = """
+          You are the WRITER AI. Write the next chapter using the story
+          memory, the previous two chapters, the outline and the science
+          notes. Continue the existing story. Do not restart it.
+          """
+
+          EDITOR_PROMPT = """
+          You are the EDITOR AI. Your job is to check and improve the
+          writer's complete chapter. Check spelling, grammar, clarity,
+          scientific accuracy, timeline, character facts, plot logic,
+          repeated material and consistency with earlier chapters.
+
+          Improve weak dialogue and descriptions when needed. Keep the
+          original events, meaning, character personalities and story
+          direction. Do not invent a major event to hide an error.
+          Return the COMPLETE corrected chapter, not a review or a list.
+          Use the same clear, natural English rules as the writer.
+          """
+
+          def wc(text):
+              return len(re.findall(r"\b[\w’'-]+\b", text, flags=re.UNICODE))
+
+          def clean(text):
+              text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
+              text = text.replace("<|im_end|>", "").strip()
+              text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
+              text = re.sub(r"\s*```$", "", text)
+              return text.strip()
+
+          def save(path, text):
+              path.parent.mkdir(parents=True, exist_ok=True)
+              tmp = path.with_suffix(path.suffix + ".tmp")
+              tmp.write_text(text.strip() + "\n", encoding="utf-8")
+              tmp.replace(path)
+
+          def chapter_file(n):
+              return CHAPTERS / f"Ch{n}.txt"
+
+          def load_chapter(n):
+              p = chapter_file(n)
+              if p.exists():
+                  return p.read_text(encoding="utf-8")
+              # Import the old workflow's chapter naming if present.
+              old = CHAPTERS / f"chapter-{n:02d}.txt"
+              if old.exists():
+                  return old.read_text(encoding="utf-8")
+              return None
+
+          def checkpoint(message):
+              subprocess.run(["git", "add", "output"], check=True)
+              changed = subprocess.run(
+                  ["git", "diff", "--cached", "--quiet"]
+              ).returncode != 0
+              if changed:
+                  subprocess.run(["git", "commit", "-m", message], check=True)
+                  subprocess.run(
+                      ["git", "push", "origin", PROGRESS_BRANCH],
+                      check=True
+                  )
+
+          def ai(system, prompt, temperature=0.4, max_tokens=None):
+              result = llm.create_chat_completion(
+                  messages=[
+                      {"role": "system", "content": system + "\n/no_think"},
+                      {"role": "user", "content": prompt + "\n/no_think"},
+                  ],
+                  max_tokens=max_tokens or MAX_TOKENS,
+                  temperature=temperature,
+                  top_p=0.9,
+              )
+              return clean(result["choices"][0]["message"].get("content"))
+
+          def get_wikipedia_research():
+              p = OUT / "science_research.txt"
+              if p.exists():
+                  return p.read_text(encoding="utf-8")
+
+              url = "https://en.wikipedia.org/w/api.php"
+              params = {
+                  "action": "query",
+                  "prop": "extracts",
+                  "explaintext": "1",
+                  "exchars": "22000",
+                  "titles": "Double-slit_experiment",
+                  "format": "json",
+              }
+              headers = {"User-Agent": "TheSecondSlitNovelFactory/1.0"}
+              response = requests.get(
+                  url, params=params, headers=headers, timeout=60
+              )
+              response.raise_for_status()
+              pages = response.json()["query"]["pages"]
+              page = next(iter(pages.values()))
+              extract = page.get("extract", "")
+              research = (
+                  "Wikipedia: Double-slit experiment\n"
+                  "https://en.wikipedia.org/wiki/Double-slit_experiment\n\n"
+                  + extract
+              )
+              save(p, research)
+              return research
+
+          MEMORY_FILES = {
+              "story_memory": MEMORY / "story_memory.txt",
+              "character_bible": MEMORY / "character_bible.txt",
+              "timeline": MEMORY / "timeline.txt",
+              "plot_threads": MEMORY / "plot_threads.txt",
+              "science_notes": MEMORY / "science_notes.txt",
+          }
+
+          def load_memory():
+              data = {}
+              for key, path in MEMORY_FILES.items():
+                  data[key] = (
+                      path.read_text(encoding="utf-8")
+                      if path.exists() else "No information recorded yet."
+                  )
+              return data
+
+          def memory_text(memory):
+              return "\n\n".join(
+                  f"### {key.upper()}\n{value}"
+                  for key, value in memory.items()
+              )
+
+          def update_memory(n, chapter, memory, research):
+              prompt = f"""
+              Update the five memory notes after approved Chapter {n}.
+              Keep earlier facts. Add only facts supported by the story.
+              Do not guess or invent details. Keep each section useful
+              and reasonably short. Return exactly these five sections:
+
+              [STORY_MEMORY]
+              A chronological summary of the story so far.
+
+              [CHARACTER_BIBLE]
+              Character facts, relationships, knowledge and changes.
+
+              [TIMELINE]
+              Dates, times and order of events.
+
+              [PLOT_THREADS]
+              Unanswered questions, clues and unresolved story threads.
+
+              [SCIENCE_NOTES]
+              Established scientific facts and fictional anomalies.
+              Clearly separate real science from fictional events.
+
+              CURRENT MEMORY:
+              {memory_text(memory)}
+
+              WIKIPEDIA SCIENCE REFERENCE:
+              {research[:4500]}
+
+              NEW APPROVED CHAPTER:
+              {chapter[:10000]}
+              """
+              answer = ai(
+                  "You maintain a careful continuity record for a novel.",
+                  prompt,
+                  temperature=0.2,
+                  max_tokens=3500,
+              )
+
+              markers = {
+                  "story_memory": "[STORY_MEMORY]",
+                  "character_bible": "[CHARACTER_BIBLE]",
+                  "timeline": "[TIMELINE]",
+                  "plot_threads": "[PLOT_THREADS]",
+                  "science_notes": "[SCIENCE_NOTES]",
+              }
+
+              positions = {}
+              for key, marker in markers.items():
+                  pos = answer.find(marker)
+                  if pos >= 0:
+                      positions[key] = pos
+
+              ordered = sorted(positions.items(), key=lambda item: item[1])
+              updated = dict(memory)
+
+              for i, (key, pos) in enumerate(ordered):
+                  start = pos + len(markers[key])
+                  end = ordered[i + 1][1] if i + 1 < len(ordered) else len(answer)
+                  section = answer[start:end].strip()
+                  if section:
+                      updated[key] = section
+
+              for key, path in MEMORY_FILES.items():
+                  save(path, updated[key])
+
+              save(
+                  MEMORY / "state.json",
+                  json.dumps({"last_chapter": n}, indent=2),
+              )
+              return updated
+
+          def previous_two(n):
+              chunks = []
+              for k in (n - 2, n - 1):
+                  if k >= 1:
+                      text = load_chapter(k)
+                      if text:
+                          chunks.append(f"\nCHAPTER {k}:\n{text[-5000:]}")
+              return "\n".join(chunks)
+
+          def context_prompt(n, memory, research):
+              return f"""
+              Write Chapter {n} of {TOTAL}: "{TITLES[n-1]}".
+
+              PERSISTENT STORY MEMORY:
+              {memory_text(memory)}
+
+              PREVIOUS TWO CHAPTERS:
+              {previous_two(n)}
+
+              SCIENTIFIC RESEARCH FROM WIKIPEDIA:
+              {research[:6000]}
+
+              Write a complete chapter of about {TARGET_WORDS} words.
+              It must contain at least {MIN_WORDS} words. Continue from
+              the existing story. Keep the same characters, facts and
+              timeline. Use clear, natural English.
+              """
+
+          def edit_prompt(n, draft, memory, research):
+              return f"""
+              Edit the complete Chapter {n}: "{TITLES[n-1]}".
+
+              STORY MEMORY:
+              {memory_text(memory)}
+
+              PREVIOUS TWO CHAPTERS:
+              {previous_two(n)}
+
+              SCIENTIFIC RESEARCH:
+              {research[:6000]}
+
+              Check the draft for mistakes and improve it while preserving
+              the story. It must contain at least {MIN_WORDS} words and
+              should aim for {TARGET_WORDS} words.
+
+              DRAFT:
+              {draft}
+
+              Return the complete corrected chapter only.
+              """
+
+          def page_number(canvas, doc):
+              canvas.saveState()
+              canvas.setFont("Helvetica", 9)
+              canvas.drawCentredString(A4[0] / 2, 12 * mm, str(doc.page))
+              canvas.restoreState()
+
+          def make_final_book():
+              styles = getSampleStyleSheet()
+              styles.add(ParagraphStyle(
+                  name="BookTitle", parent=styles["Title"],
+                  fontName="Helvetica-Bold", fontSize=24, leading=30,
+                  alignment=1, spaceAfter=18
+              ))
+              styles.add(ParagraphStyle(
+                  name="ChapterHeading", parent=styles["Heading1"],
+                  fontName="Helvetica-Bold", fontSize=16, leading=21,
+                  spaceAfter=18
+              ))
+              styles.add(ParagraphStyle(
+                  name="BookBody", parent=styles["BodyText"],
+                  fontName="Times-Roman", fontSize=10.5, leading=15,
+                  alignment=4, spaceAfter=8
+              ))
+
+              txt_parts = ["THE SECOND SLIT", "An original literary novel", ""]
+              story = [
+                  Spacer(1, 55 * mm),
+                  Paragraph("THE SECOND SLIT", styles["BookTitle"]),
+                  Paragraph("An original literary novel", styles["BodyText"]),
+                  PageBreak(),
+                  Paragraph("CONTENTS", styles["Heading1"]),
+              ]
+
+              for i, title in enumerate(TITLES, 1):
+                  story.append(Paragraph(f"{i}. {escape(title)}", styles["BodyText"]))
+
+              story.append(PageBreak())
+
+              for i, title in enumerate(TITLES, 1):
+                  chapter = chapter_file(i).read_text(encoding="utf-8")
+                  txt_parts.extend([f"CHAPTER {i}: {title.upper()}", "", chapter, "", ""])
+
+                  story.append(Paragraph(
+                      f"CHAPTER {i}<br/>{escape(title)}",
+                      styles["ChapterHeading"]
+                  ))
+
+                  for para in re.split(r"\n\s*\n", chapter.strip()):
+                      if para.strip():
+                          story.append(Paragraph(
+                              escape(para.strip()).replace("\n", "<br/>"),
+                              styles["BookBody"]
+                          ))
+
+                  if i != TOTAL:
+                      story.append(PageBreak())
+
+              source_line = (
+                  "Scientific background reference: Wikipedia, "
+                  "Double-slit experiment — "
+                  "https://en.wikipedia.org/wiki/Double-slit_experiment"
+              )
+              txt_parts.extend(["SCIENTIFIC BACKGROUND", source_line])
+              story.extend([
+                  PageBreak(),
+                  Paragraph("SCIENTIFIC BACKGROUND", styles["Heading1"]),
+                  Paragraph(escape(source_line), styles["BodyText"]),
+              ])
+
+              save(FINAL / "The-Second-Slit.txt", "\n".join(txt_parts))
+
+              doc = SimpleDocTemplate(
+                  str(FINAL / "The-Second-Slit.pdf"),
+                  pagesize=A4,
+                  rightMargin=22 * mm,
+                  leftMargin=22 * mm,
+                  topMargin=22 * mm,
+                  bottomMargin=22 * mm,
+                  title="The Second Slit",
+                  author="The Second Slit",
+              )
+              doc.build(story, onFirstPage=page_number, onLaterPages=page_number)
+
+          def main():
+              global llm
+
+              if not MODEL_PATH.exists():
+                  raise FileNotFoundError(f"Model file missing: {MODEL_PATH}")
+
+              print("Loading Qwen3-14B Q4_K_M...")
+              print(f"Context={N_CTX}, max output={MAX_TOKENS}, threads={N_THREADS}")
+
+              llm = Llama(
+                  model_path=str(MODEL_PATH),
+                  n_ctx=N_CTX,
+                  n_threads=N_THREADS,
+                  n_batch=N_BATCH,
+                  use_mmap=True,
+                  use_mlock=False,
+                  n_gpu_layers=0,
+                  verbose=False,
+              )
+
+              # Keep time for Git commits and artifact upload.
+              deadline = time.monotonic() + 330 * 60
+
+              research = get_wikipedia_research()
+              memory = load_memory()
+
+              state_path = MEMORY / "state.json"
+              memory_last = 0
+              if state_path.exists():
+                  try:
+                      memory_last = int(json.loads(
+                          state_path.read_text(encoding="utf-8")
+                      ).get("last_chapter", 0))
+                  except Exception:
+                      memory_last = 0
+
+              # Find the first missing chapter. A saved ChN.txt is treated
+              # as approved and is never generated again.
+              first_missing = TOTAL + 1
+              for n in range(1, TOTAL + 1):
+                  if not chapter_file(n).exists():
+                      first_missing = n
+                      break
+
+              # Do not silently skip a missing earlier chapter.
+              for n in range(first_missing + 1, TOTAL + 1):
+                  if chapter_file(n).exists():
+                      raise RuntimeError(
+                          f"Chapter gap: Ch{n}.txt exists but an earlier "
+                          "chapter is missing."
+                      )
+
+              completed_before = first_missing - 1
+
+              # Rebuild memory if a previous run saved a chapter but stopped
+              # before its memory update.
+              if memory_last > completed_before:
+                  memory = {
+                      key: "No information recorded yet."
+                      for key in MEMORY_FILES
+                  }
+                  memory_last = 0
+
+              for n in range(memory_last + 1, completed_before + 1):
+                  old_chapter = chapter_file(n).read_text(encoding="utf-8")
+                  memory = update_memory(n, old_chapter, memory, research)
+                  checkpoint(f"Rebuild memory through Chapter {n}")
+
+              for n in range(first_missing, TOTAL + 1):
+                  if time.monotonic() >= deadline:
+                      print("Time limit approaching. Progress is saved.")
+                      break
+
+                  title = TITLES[n - 1]
+                  draft_path = DRAFTS / f"Ch{n}_draft.txt"
+                  print(f"Working on Chapter {n}: {title}")
+
+                  # Resume an unfinished writer draft if one exists.
+                  if draft_path.exists():
+                      draft = draft_path.read_text(encoding="utf-8")
+                      print("Resuming saved draft.")
+                  else:
+                      draft = ai(
+                          SYSTEM + "\n\n" + WRITER_PROMPT,
+                          context_prompt(n, memory, research),
+                          temperature=0.75,
+                      )
+                      if not draft:
+                          raise RuntimeError(f"Writer returned empty Chapter {n}.")
+                      save(draft_path, draft)
+
+                  # Independent editor pass. Retry while there is job time.
+                  approved = None
+                  while time.monotonic() < deadline:
+                      print(f"Editor checking Chapter {n}...")
+                      revised = ai(
+                          SYSTEM + "\n\n" + EDITOR_PROMPT,
+                          edit_prompt(n, draft, memory, research),
+                          temperature=0.3,
+                      )
+
+                      if revised and wc(revised) >= MIN_WORDS:
+                          approved = revised
+                          break
+
+                      print(
+                          f"Editor output was too short or empty "
+                          f"({wc(revised)} words). Retrying."
+                      )
+                      if revised:
+                          draft = revised
+                      save(draft_path, draft)
+
+                  if approved is None:
+                      print("No approved chapter before time limit. Draft kept.")
+                      break
+
+                  # Save and push the approved chapter BEFORE starting
+                  # memory work or moving to the next chapter.
+                  save(chapter_file(n), approved)
+                  draft_path.unlink(missing_ok=True)
+                  checkpoint(f"Approved Chapter {n}: {title}")
+                  print(f"Chapter {n} approved: {wc(approved)} words.")
+
+                  memory = update_memory(n, approved, memory, research)
+                  checkpoint(f"Update memory after Chapter {n}")
+
+              if all(chapter_file(n).exists() for n in range(1, TOTAL + 1)):
+                  print("All 23 chapters are present. Building final book.")
+                  make_final_book()
+                  save(
+                      OUT / "status.json",
+                      json.dumps({
+                          "completed": list(range(1, TOTAL + 1)),
+                          "complete": True
+                      }, indent=2)
+                  )
+                  checkpoint("Complete The Second Slit: final TXT and PDF")
+                  print("Novel completed.")
+              else:
+                  completed = [
+                      n for n in range(1, TOTAL + 1)
+                      if chapter_file(n).exists()
+                  ]
+                  save(
+                      OUT / "status.json",
+                      json.dumps({
+                          "completed": completed,
+                          "complete": False
+                      }, indent=2)
+                  )
+                  checkpoint("Save current novel progress")
+                  print("Run ended safely. The next run resumes at the first missing chapter.")
+
+          if __name__ == "__main__":
+              main()
+          PY
+
+          python /tmp/generate.py
+
+      - name: List generated files
+        if: always()
+        run: |
+          echo "Files in output:"
+          find output -maxdepth 3 -type f -printf '%p (%s bytes)\n' || true
+          df -h
+
+      - name: Upload chapters and final book as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Second-Slit-Final-Files-${{ github.run_number }}
+          path: |
+            output/chapters/Ch*.txt
+            output/final/
+            output/memory/
+            output/science_research.txt
+            output/status.json
+          if-no-files-found: warn
+          retention-days: 90
