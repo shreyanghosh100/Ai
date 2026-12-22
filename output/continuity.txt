@@ -5,17 +5,21 @@
 
 ### **DATELINE & EVENTS**  
 
-- **Chapter 4: Father's 3:12 note**  
+- **Chapter 5: Notebooks and the cost of memory**  
   - **New Facts**:  
-    - **Note Discovery**: A folded, crumpled note is found on the desk, bearing her father’s handwriting. The note reads: **"3:12. Don’t look."**  
-    - **Note’s Physical Characteristics**: The paper is frayed, thicker than standard paper, and emits a faint lavender scent associated with her mother’s perfume.  
-    - **Father’s Warning**: The note’s cryptic message suggests her father knew something about the experiment’s anomaly, possibly its risks or implications.  
-    - **Emotional Impact**: Mira feels a visceral chill upon discovering the note, linking it to her father’s earlier warning: *"You have to be careful, Mira. Some things are not meant to be seen."*  
-    - **Symbolic Connection**: The lavender scent and the note’s presence deepen the link between her father’s warning and her mother’s legacy, hinting at a shared knowledge or unspoken history.  
-    - **Scientific Anomaly**: The interference pattern’s instability and shifting stripes are now tied to the note’s timing (3:12 a.m.), suggesting a possible correlation between the anomaly and the father’s warning.  
-    - **Character Knowledge**: Mira begins to suspect the experiment’s anomaly may involve more than just quantum mechanics, possibly tied to her father’s hidden knowledge or her mother’s cryptic letters.  
-    - **Unresolved Threads**: The note’s origin (was it left intentionally or accidentally?), the father’s suppressed knowledge, the lavender scent’s connection to her mother, and the anomaly’s potential to transcend physical laws.  
-    - **Timeline Note**: The recurring 3:12 a.m. phenomenon is now linked to her father’s warning, suggesting a deliberate or symbolic significance to the time.  
-    - **Object Location**: The note is discovered on the desk, alongside the green scarf, reinforcing the lab’s role as a site of unresolved mysteries.  
-    - **Character Knowledge**: Mira’s growing unease about the experiment’s purpose, now intertwined with her father’s warning and her mother’s cryptic legacy.  
-    - **Unresolved Threads**: The note’s meaning, the father’s possible involvement in the anomaly, and the connection between the experiment, her mother’s letters, and the scarf’s symbolic role.
+    - **Notebook Discovery**: Mira discovers a stack of notebooks beneath her laptop, their edges curled from years of use. The notebooks contain a mix of her mother’s letters and her own experimental notes.  
+    - **Mother’s Letters**: The first notebook is filled with her mother’s handwritten letters, including the line: *“The world is made of light and shadow, Mira. You must learn to see both.”* The letters abruptly end with the last one, which reads: *“The stripes are not just light. They are memory.”*  
+    - **Father’s Note**: The third notebook contains a single line in her father’s handwriting: *“You have to be careful, Mira. Some things are not meant to be seen.”* This line is identical to the warning he had given her the night before.  
+    - **Scientific Anomaly**: The notebooks’ contents suggest a possible link between the interference pattern and memory. The line *“The cost of memory is the price of truth”* appears in the third notebook, hinting at a deeper connection between the experiment and the phenomenon of memory loss.  
+    - **Lavender Scent**: The notebooks emit the same faint lavender scent as her mother’s perfume, reinforcing the symbolic and emotional ties between the notebooks, her mother’s legacy, and the experiment.  
+    - **Character Knowledge**: Mira begins to suspect that the notebooks are not just records of her work but a chronicle of her mother’s unspoken knowledge and her own unraveling. She starts to see the interference pattern as a reflection of memory itself, not just a physical phenomenon.  
+    - **Unresolved Threads**:  
+      - The notebooks’ origin (were they left intentionally or accidentally?)  
+      - The mother’s letters’ abrupt end and their connection to the interference pattern  
+      - The father’s warning and its possible relation to the experiment’s anomaly  
+      - The phrase *“the cost of memory”* and its implications for the experiment and memory loss  
+      - The lavender scent’s symbolic role in linking the past to the present  
+    - **Object Location**: The notebooks are discovered on the lab’s desk, alongside the green scarf, reinforcing the lab as a site of unresolved mysteries.  
+    - **Timeline Note**: The notebooks’ discovery deepens the mystery of the interference pattern, suggesting it may be tied to memory itself rather than just quantum mechanics.  
+    - **Character Knowledge**: Mira’s growing realization that the experiment may be more than a scientific anomaly—it may be a mirror of her own psychological and emotional state.  
+    - **Unresolved Threads**: The notebooks’ purpose, the mother’s unexplained silence, the father’s hidden knowledge, and the experiment’s potential to transcend physical laws.
