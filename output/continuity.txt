@@ -5,28 +5,18 @@
 
 ### **DATELINE & EVENTS**  
 
-- **Chapter 1: Childhood razor experiment (Age 9)**  
-  - **New Facts**:  
-    - Mira and Debashish conduct the experiment in a cluttered, small room filled with half-finished projects, vintage lenses, and a framed photo of Mira’s mother.  
-    - The experiment uses a razor, foil, and laser pointer, with the foil cut into two narrow slits.  
-    - The room smells of metal and old paper, and the red laser light creates a visible interference pattern.  
-    - Mira’s memories include the tactile sensation of the razor, the ozone smell, and the visual of the stripes.  
-    - Debashish’s memories include the joy of discovery and the simplicity of science, as well as the framed photo of his wife (Mira’s mother).  
-    - The experiment is described as a “line of secrets” passed down through generations, linking to future events.  
-    - The chapter ends with Mira’s resolve to remember the moment, foreshadowing her later obsession with the experiment.  
-    - **Objects**: Cardboard box, razor, foil, laser pointer, framed photo of Mira’s mother, shelves of physics textbooks.  
-    - **Scientific Result**: First successful observation of the interference pattern, establishing the double-slit experiment as a foundational memory.  
-    - **Unresolved Threads**: The framed photo of Mira’s mother, the recurring motif of “secrets,” and the foreshadowing of the experiment’s return in adulthood.  
-
 - **Chapter 2: The first stripes (Age 14)**  
-  - **Existing Facts (unchanged)**:  
-    - Mira recreates the experiment in high school with a weak light source and no detector.  
-    - She sees the interference pattern again, linking to her childhood memory.  
-    - **Mira remembers**: The thrill of seeing the pattern, the quiet confidence that she could do it alone.  
-    - **Debashish remembers**: His own first time, his mother’s choice between science or family.  
-
-- **Chapter 3: Ruling out errors (Age 18)**  
-  - **Existing Facts (unchanged)**:  
-    - Mira tests variables (light intensity, slits width, screen distance) to ensure the pattern is real.  
-    - She rules out external light sources and equipment flaws.  
-    - **Mira remembers**: The methodical process, her growing obsession
+  - **New Facts**:  
+    - Mira recreates the double-slit experiment in a high school lab, using a dim laser pointer, foil slits, and a crumpled white screen.  
+    - The lab is described as cluttered with broken glassware and the faint smell of metal and old paper, evoking her childhood memory of the razor experiment.  
+    - The interference pattern reappears, identical to the one she saw with her father, but this time it is faint and unstable, as if the light itself is hesitant.  
+    - Mira’s emotional response is a mix of awe and unease; she feels the pattern is “waiting” to be seen, a sensation she cannot explain.  
+    - **Mira remembers**: The thrill of the experiment, the way the stripes seemed to pulse like a heartbeat, and the lingering doubt that the pattern might be more than a physical phenomenon.  
+    - **Debashish remembers**: His own first experiment, the quiet tension between curiosity and caution, and the unspoken fear that some truths are better left unobserved.  
+    - **Objects**: Green scarf (tucked into the desk corner, faded but recognizable), laser pointer, foil, crumpled screen, and the smell of metal/old paper.  
+    - **Scientific Result**: The interference pattern is confirmed, but its instability and recurrence suggest an anomaly beyond standard experimental variance.  
+    - **Unresolved Threads**: The green scarf’s presence, the pattern’s “waiting” quality, and the emotional weight of the experiment’s return. The scarf’s connection to her mother’s memory is hinted at, but its significance remains unexplored.  
+    - **Character Knowledge**: Mira begins to suspect the pattern is tied to something beyond physics, though she dismisses it as a psychological quirk.  
+    - **Timeline Note**: The experiment occurs in the same room where she first saw the pattern, reinforcing the idea of a recurring, almost ritualistic event.  
+    - **Scientific Anomaly**: The pattern’s instability and the scarf’s reappearance suggest a link between the experiment and an external, unexplained factor.  
+    - **Unresolved Threads**: The scarf’s origin, the pattern’s emotional resonance, and the possibility that the experiment is more than a scientific curiosity.
