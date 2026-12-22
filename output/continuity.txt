@@ -5,21 +5,20 @@
 
 ### **DATELINE & EVENTS**  
 
-- **Chapter 9: Rao's Past**  
+- **Chapter 10: Qureshi’s Six-Week Cover**  
   - **New Facts**:  
-    - **Rao’s Previous Experiment**: Rao reveals he once conducted a similar experiment years ago, involving a green scarf as a control element. The interference pattern in that experiment disappeared when the scarf was involved, even without the which-path detector active. This suggests the scarf’s influence extends beyond physical interaction.  
-    - **Photograph of Past Experiment**: Rao produces a faded photograph of himself in a lab, holding the same green scarf. The image is grainy, with the man’s eyes closed and hands folded over the fabric, implying a symbolic or ritualistic connection to the experiment.  
-    - **Rao’s Personal Connection to the Scarf**: The scarf is not just a scientific tool for Rao—it is tied to a personal loss. He admits the scarf “reminds me of what I lost,” hinting at a deeper emotional or historical significance tied to the experiment.  
-    - **Memory as a Scientific Variable**: Mira’s theory that the experiment reacts to memory is reinforced, but Rao challenges this by emphasizing the anomaly’s deviation from standard quantum mechanics. He suggests the system is responding to something “older” than human consciousness.  
-    - **Rao’s Hidden Knowledge**: Rao’s reluctance to discuss his past experiment and his cryptic references to “something I’ve spent years trying to forget” imply he possesses unspoken knowledge about the current experiment’s connection to his history.  
-    - **Scientific Anomalies**: The experiment’s partial erasure of the interference pattern when the which-path detector is active is now linked to Rao’s past experiment. The scarf’s influence suggests the anomaly may involve a non-physical or non-conscious interaction.  
-    - **Symbolism of the Green Scarf**: The scarf’s role as a symbol of Rao’s past loss is emphasized, with its presence in the lab now tied to both the experiment’s anomalies and Rao’s unresolved history.  
+    - **Dr. Qureshi’s Role**: Dr. Ayesha Qureshi is introduced as a temporary overseer of the experiment, tasked with monitoring the setup during Mira’s six-week absence. She is explicitly instructed to ensure the experiment’s “integrity” and to “protect” Mira, implying a deeper stake in the anomalies.  
+    - **Institute’s Involvement**: The Institute has approved Qureshi’s intervention, suggesting institutional awareness of the anomalies and a desire to control or suppress them. This raises questions about the experiment’s broader implications and the Institute’s hidden agenda.  
+    - **Qureshi’s Motives**: Qureshi’s cryptic remarks about the system reacting to “something older” than human consciousness and her warning that the anomalies may not be random imply she possesses knowledge or a personal stake in the experiment’s mysteries. Her presence suggests she may be part of a larger network of researchers or entities monitoring the anomaly.  
+    - **Memory as a Scientific Variable**: Qureshi’s acknowledgment of the memory loss and her implication that the system is “reacting to something beyond your control” reinforces Mira’s theory that the experiment is tied to memory. However, Qureshi’s emphasis on the system’s “non-conscious” response challenges Mira’s interpretation, hinting at a deeper, non-human mechanism at play.  
+    - **Rao’s Knowledge**: Rao’s presence in the lab and his cryptic dialogue with Mira confirm his awareness of the experiment’s anomalies and his connection to the green scarf. His admission that the system is “reacting to something we don’t understand” and his warning about the system “reconfiguring” memories deepen the mystery of the experiment’s purpose.  
+    - **Scientific Anomalies**: The experiment’s anomalies are now explicitly tied to a system that responds to memory and possibly non-physical phenomena. Qureshi’s assertion that the system is “not about you” but about “something older” suggests the anomaly may involve a force or principle beyond human cognition or quantum mechanics.  
+    - **Symbolism of the Green Scarf**: The green scarf remains a central object, its presence tied to both Rao’s past experiment and the current anomalies. Qureshi’s awareness of the scarf’s significance (noted in her dialogue) implies she may have prior knowledge of its role, further complicating the experiment’s mystery.  
     - **Unresolved Threads**:  
-      - Rao’s potential ties to the green scarf’s symbolic significance and his past experiment  
-      - The experiment’s connection to memory and non-physical phenomena  
-      - Rao’s unspoken knowledge of the scarf’s role in his past experiment  
-      - The possibility that the experiment is responding to something beyond physical laws  
-    - **Object Location**: The green scarf remains on the lab chair, the notebooks are still on the desk, and the lavender scent persists. Rao’s sandalwood scent lingers briefly, adding to the lab’s atmosphere of unresolved mysteries.  
-    - **Scientific Results**: The experiment’s anomalies are now tied to Rao’s past experiment, suggesting the scarf’s influence may be a recurring factor. The interference pattern’s disappearance when the scarf is involved implies a non-physical or non-conscious interaction.  
-    - **Timeline Note**: Rao’s past experiment introduces a new layer of mystery, linking the current anomalies to both scientific uncertainty and personal history. The scarf’s symbolic role deepens, suggesting it may be a key to understanding the experiment’s anomalies.  
-    - **Character Knowledge**: Mira now understands the scarf’s significance to Rao, but its role in the experiment remains unclear. Rao’s admission of a past failure and his reluctance to discuss it suggest he may have hidden knowledge about the experiment’s connection to his history.
+      - Qureshi’s hidden motives and potential connection to the Institute’s agenda  
+      - The system’s reaction to memory and its possible non-physical basis  
+      - Rao’s unresolved history with the green scarf and his past experiment  
+      - The Institute’s role in suppressing or controlling the anomaly  
+    - **Object Location**: The green scarf remains on the lab chair, the notebooks are still on the desk, and the lavender scent persists. Qureshi’s thermos is left on the counter, its contents (cardamom and warmth) symbolizing her presence and the warmth of her cryptic warnings.  
+    - **Scientific Results**: The experiment’s anomalies are now linked to a system that reacts to memory and possibly non-physical forces. The interference pattern’s return at 3:12 a.m. is reinforced as a recurring phenomenon, suggesting a temporal or cyclical mechanism.  
+    - **Timeline Note**: Qureshi’s six-week cover introduces a new layer of institutional control over the experiment, raising questions
