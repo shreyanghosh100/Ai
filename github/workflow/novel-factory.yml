@@ -1,0 +1,650 @@
+name: The Second Slit - AI Novel Factory
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+
+permissions:
+  contents: write
+
+# Only one run may update the shared progress branch at a time.
+concurrency:
+  group: second-slit-novel
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+      - name: Checkout source repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-cache-dir huggingface_hub reportlab
+          pip install --no-cache-dir llama-cpp-python==0.3.16 \
+            --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+      - name: Prepare persistent progress branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch origin novel-progress || true
+
+          if git show-ref --verify --quiet refs/remotes/origin/novel-progress; then
+            git worktree add -B novel-progress progress origin/novel-progress
+          else
+            git worktree add -b novel-progress progress
+          fi
+
+          # A completed previous book means this scheduled run starts a new one.
+          # An incomplete book is kept so the next scheduled run can resume it.
+          if [ -f progress/output/status.json ] && \
+             python -c "import json; print(json.load(open('progress/output/status.json')).get('complete', False))" | grep -q True; then
+            rm -rf progress/output
+            mkdir -p progress/output
+            git -C progress add -A output
+            git -C progress commit -m "Start a new Second Slit novel"
+            git -C progress push origin HEAD:novel-progress
+          fi
+
+      - name: Download Qwen3-8B Q4_K_M
+        run: |
+          mkdir -p models
+          python - <<'PY'
+          from huggingface_hub import hf_hub_download
+
+          hf_hub_download(
+              repo_id="Qwen/Qwen3-8B-GGUF",
+              filename="Qwen3-8B-Q4_K_M.gguf",
+              local_dir="models"
+          )
+          PY
+
+      - name: Create novel generator
+        run: |
+          cat > generate.py <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          from llama_cpp import Llama
+
+          MODEL = "models/Qwen3-8B-Q4_K_M.gguf"
+          OUT = Path("progress/output")
+          CHAPTER_DIR = OUT / "chapters"
+          STATUS = OUT / "status.json"
+          CONTINUITY = OUT / "continuity.txt"
+
+          OUT.mkdir(parents=True, exist_ok=True)
+          CHAPTER_DIR.mkdir(parents=True, exist_ok=True)
+
+          PROMPT = r"""
+          You are an award-level literary novelist. Write a complete
+          original novel called "The Second Slit". Everything you need
+          is below.
+
+          THE EXPERIMENT (keep this accurate in the story)
+          1. A barrier has two narrow, closely spaced slits, with a screen
+          or camera behind it.
+          2. Light through both slits makes many bright and dark stripes.
+          Waves add together (bright) or cancel (dark). This is
+          interference.
+          3. With a very weak source, only one photon is in the apparatus
+          at a time. Each arrives as a single dot in an unpredictable place.
+          4. After thousands of dots, the same stripes appear.
+          5. A detector that marks which slit each photon takes, without
+          blocking it, removes the fine stripes, leaving a broad glow.
+          6. The path information now exists, so the two possibilities
+          cannot interfere. No human needs to look.
+          7. What happens before detection, and why one result occurs, is
+          still debated (Copenhagen, many-worlds, pilot-wave).
+          8. Quantum eraser: erasing the path information suitably lets
+          stripes be recovered by sorting data into matching groups. It
+          sends no message into the past.
+          Characters may wrongly say "the photon knows". Mira corrects them.
+
+          THE MYSTERY (invented)
+          In physicist Mira Sen's basement lab in India, with the detector
+          on, stripes return at 3:12 a.m., only while she watches. Each time
+          she loses a memory. Others watching beside her can lose one too.
+
+          CORE QUESTION
+          Is knowing the truth worth losing the people who make it matter?
+
+          CHARACTERS
+          Mira: about 30, exact, stubborn. Wears her mother's green scarf.
+          Debashish: her father, ex history teacher, now in a care home.
+          Talks like a patient teacher. Showed her the experiment at 9
+          with foil, a razor and a laser. Saw the stripes 19 years ago.
+          Her mother: dead. Told him to choose the stripes or his family.
+          Jonah: 24, doctoral student, casual and honest. Records what
+          Mira forgets.
+          Professor Rao: 71, sceptic, formal and dry. Forgets his late
+          wife Sharada after watching.
+          Dr. Qureshi: department head, once turned Debashish away.
+
+          CHAPTERS
+          1 Childhood razor experiment
+          2 The first stripes
+          3 Ruling out errors
+          4 Her father's note about 3:12
+          5 His notebooks: each sighting cost a memory
+          6 Jonah's blind tests
+          7 Rao arrives
+          8 Rao fails to find a trick
+          9 Rao's past
+          10 Qureshi gives cover for six weeks
+          11 Debashish's rejected plea, years ago
+          12 Rao watches too and forgets his wife
+          13 He finds her name
+          14 His unsent report
+          15 Her mother's letters
+          16 Jonah's notebook
+          17 The committee funds them until April
+          18 Power cut: Mira teaches her father the experiment
+          19 What the memory loss is costing
+          20 Her father remembers the question "Who is looking?"
+          21 His last letter: he stopped to make her breakfast
+          22 Mira shuts her eyes; the last file is never opened
+          23 Sunday breakfast with her father
+
+          STYLE
+          - Third person, past tense. Plain, precise prose.
+          - Every chapter is a real scene: someone wants something,
+            something blocks them, and something changes.
+          - Show feeling through actions, objects and mistakes. Do not
+            explain it.
+          - Natural dialogue. People often avoid saying what they mean.
+          - Some dry humour.
+          - Repeat these objects with new meaning: foil, green scarf,
+            eggs, notebooks.
+          - Raise the stakes: small memories, then skills, then people.
+          - End chapters on an image or line of dialogue, not a lesson.
+          - No clichés, speeches about the universe, "she realised that"
+            or "little did she know".
+          - Keep the last three chapters slow, quiet and simple.
+
+          HOW TO WORK
+          Before writing, silently plan the timeline and what each person
+          remembers. Then write all 23 chapters, each 900 to 1500 words.
+          Do not skip or shorten chapters. Preserve continuity. Do not
+          reveal the ending early.
+          """
+
+          CHAPTERS = [
+              "Childhood razor experiment",
+              "The first stripes",
+              "Ruling out errors",
+              "Her father's note about 3:12",
+              "His notebooks: each sighting cost a memory",
+              "Jonah's blind tests",
+              "Rao arrives",
+              "Rao fails to find a trick",
+              "Rao's past",
+              "Qureshi gives cover for six weeks",
+              "Debashish's rejected plea, years ago",
+              "Rao watches too and forgets his wife",
+              "He finds her name",
+              "His unsent report",
+              "Her mother's letters",
+              "Jonah's notebook",
+              "The committee funds them until April",
+              "Power cut: Mira teaches her father the experiment",
+              "What the memory loss is costing",
+              'Her father remembers the question "Who is looking?"',
+              "His last letter: he stopped to make her breakfast",
+              "Mira shuts her eyes; the last file is never opened",
+              "Sunday breakfast with her father"
+          ]
+
+          def save_status(next_chapter, complete=False):
+              STATUS.write_text(
+                  json.dumps(
+                      {"next_chapter": next_chapter, "complete": complete},
+                      indent=2
+                  ),
+                  encoding="utf-8"
+              )
+
+          def checkpoint(message):
+              subprocess.run(
+                  ["git", "-C", "progress", "add", "output"],
+                  check=True
+              )
+              changed = subprocess.run(
+                  ["git", "-C", "progress", "diff", "--cached", "--quiet"]
+              ).returncode != 0
+              if changed:
+                  subprocess.run(
+                      ["git", "-C", "progress", "commit", "-m", message],
+                      check=True
+                  )
+                  subprocess.run(
+                      ["git", "-C", "progress", "push", "origin",
+                       "HEAD:novel-progress"],
+                      check=True
+                  )
+
+          def chat(llm, messages, max_tokens, temperature):
+              result = llm.create_chat_completion(
+                  messages=messages,
+                  max_tokens=max_tokens,
+                  temperature=temperature,
+                  top_p=0.9,
+                  repeat_penalty=1.08
+              )
+              text = result["choices"][0]["message"]["content"] or ""
+              text = re.sub(
+                  r"<think>.*?</think>",
+                  "",
+                  text,
+                  flags=re.DOTALL
+              ).strip()
+              return text
+
+          print("Loading Qwen3-8B Q4_K_M...")
+          llm = Llama(
+              model_path=MODEL,
+              n_ctx=8192,
+              n_threads=4,
+              n_batch=256,
+              use_mmap=True,
+              verbose=False
+          )
+
+          if CONTINUITY.exists():
+              continuity = CONTINUITY.read_text(encoding="utf-8")
+              print("Loaded saved continuity notes.")
+          else:
+              print("Creating the private continuity plan...")
+              continuity = chat(
+                  llm,
+                  [
+                      {"role": "system", "content": PROMPT},
+                      {
+                          "role": "user",
+                          "content": (
+                              "Silently plan the complete 23-chapter timeline. "
+                              "Create a concise continuity bible: dates, events, "
+                              "relationships, what each character remembers, "
+                              "and unresolved clues. Do not write any chapter. "
+                              "Do not reveal the ending to the reader. /no_think"
+                          )
+                      }
+                  ],
+                  max_tokens=1400,
+                  temperature=0.3
+              )
+              CONTINUITY.write_text(continuity, encoding="utf-8")
+              save_status(1)
+              checkpoint("Save initial novel continuity plan")
+
+          for number, chapter_name in enumerate(CHAPTERS, start=1):
+              chapter_path = CHAPTER_DIR / f"chapter_{number:02d}.txt"
+
+              if chapter_path.exists() and chapter_path.stat().st_size > 1000:
+                  print(f"Chapter {number} already saved; skipping.")
+                  continue
+
+              print(f"Generating chapter {number}/23: {chapter_name}")
+
+              request = f"""
+              Write ONLY chapter {number} of 23 of the novel.
+
+              Required chapter subject: {chapter_name}
+
+              Write 900 to 1500 words. Aim for approximately 1100-1250.
+              Write a complete scene, not a summary.
+              Follow the requested third-person, past-tense style.
+              Do not reveal future events.
+              Preserve the established timeline and memory ledger.
+
+              Continuity bible:
+              {continuity}
+
+              Output format:
+              CHAPTER {number:02d} — {chapter_name}
+
+              Then write the chapter. Output no analysis, no notes,
+              no preface and no explanation. /no_think
+              """
+
+              chapter = ""
+              for attempt in range(1, 4):
+                  chapter = chat(
+                      llm,
+                      [
+                          {"role": "system", "content": PROMPT},
+                          {"role": "user", "content": request}
+                      ],
+                      max_tokens=3600,
+                      temperature=0.72
+                  )
+
+                  words = len(chapter.split())
+                  print(f"Attempt {attempt}: {words} words")
+
+                  if words >= 900 and "CHAPTER" in chapter[:100]:
+                      break
+
+                  request += (
+                      "\nIMPORTANT: Your previous attempt did not meet "
+                      "the minimum 900-word requirement. Write the entire "
+                      "chapter again, with a complete scene and at least "
+                      "900 words. Do not summarize. /no_think"
+                  )
+              else:
+                  raise RuntimeError(
+                      f"Chapter {number} did not reach 900 words "
+                      "after three attempts. It was not checkpointed."
+                  )
+
+              chapter_path.write_text(chapter + "\n", encoding="utf-8")
+
+              summary = chat(
+                  llm,
+                  [
+                      {
+                          "role": "system",
+                          "content": (
+                              "Update a concise continuity bible for a novel. "
+                              "Record only established facts: chronology, "
+                              "character relationships, memories lost or kept, "
+                              "objects, clues and unresolved questions. "
+                              "Do not invent facts. /no_think"
+                          )
+                      },
+                      {
+                          "role": "user",
+                          "content": (
+                              "Existing continuity:\n" + continuity +
+                              "\n\nNew chapter:\n" + chapter +
+                              "\n\nReturn the updated continuity bible."
+                          )
+                      }
+                  ],
+                  max_tokens=900,
+                  temperature=0.2
+              )
+
+              if summary:
+                  continuity = summary
+                  CONTINUITY.write_text(continuity, encoding="utf-8")
+
+              save_status(number + 1)
+              checkpoint(f"Save chapter {number:02d}")
+
+              print(f"Chapter {number} safely checkpointed.")
+
+          # Assemble the final plain-text book only after all 23 chapters exist.
+          book = [
+              "THE SECOND SLIT",
+              "An Original Novel",
+              "",
+              "=" * 70,
+              ""
+          ]
+
+          for number in range(1, 24):
+              path = CHAPTER_DIR / f"chapter_{number:02d}.txt"
+              if not path.exists():
+                  raise RuntimeError(f"Missing chapter {number}")
+              book.append(path.read_text(encoding="utf-8").strip())
+              book.extend(["", "=" * 70, ""])
+
+          book.append("THE END")
+          (OUT / "The_Second_Slit.txt").write_text(
+              "\n".join(book) + "\n",
+              encoding="utf-8"
+          )
+
+          print("All 23 chapters assembled into TXT.")
+          PY
+
+      - name: Generate or resume novel
+        run: python generate.py
+
+      - name: Create professionally formatted PDF
+        run: |
+          cat > make_pdf.py <<'PY'
+          import re
+          from xml.sax.saxutils import escape
+
+          from reportlab.lib import colors
+          from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
+          from reportlab.lib.pagesizes import A4
+          from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+          from reportlab.lib.units import mm
+          from reportlab.platypus import (
+              BaseDocTemplate, PageTemplate, Frame, Paragraph,
+              Spacer, PageBreak, KeepTogether
+          )
+          from reportlab.platypus.tableofcontents import TableOfContents
+
+          source = "progress/output/The_Second_Slit.txt"
+          destination = "progress/output/The_Second_Slit.pdf"
+
+          with open(source, encoding="utf-8") as f:
+              text = f.read()
+
+          styles = getSampleStyleSheet()
+
+          cover_title = ParagraphStyle(
+              "CoverTitle", parent=styles["Title"],
+              fontName="Times-Bold", fontSize=30, leading=38,
+              alignment=TA_CENTER, spaceAfter=18
+          )
+          cover_subtitle = ParagraphStyle(
+              "CoverSubtitle", parent=styles["Normal"],
+              fontName="Times-Italic", fontSize=14,
+              alignment=TA_CENTER
+          )
+          chapter_style = ParagraphStyle(
+              "ChapterTitle", parent=styles["Heading1"],
+              fontName="Times-Bold", fontSize=19, leading=25,
+              spaceAfter=20, keepWithNext=True
+          )
+          body_style = ParagraphStyle(
+              "NovelBody", parent=styles["BodyText"],
+              fontName="Times-Roman", fontSize=11, leading=16,
+              firstLineIndent=18, alignment=TA_JUSTIFY,
+              spaceAfter=8, allowWidows=0, allowOrphans=0
+          )
+          toc_heading = ParagraphStyle(
+              "TOCHeading", parent=styles["Heading1"],
+              fontName="Times-Bold", fontSize=22, alignment=TA_CENTER,
+              spaceAfter=20
+          )
+
+          class BookDocTemplate(BaseDocTemplate):
+              def afterFlowable(self, flowable):
+                  if isinstance(flowable, Paragraph) and getattr(
+                      flowable, "_bookmarkName", None
+                  ):
+                      key = flowable._bookmarkName
+                      self.canv.bookmarkPage(key)
+                      self.canv.addOutlineEntry(
+                          flowable.getPlainText(), key, 0, False
+                      )
+                      self.notify(
+                          "TOCEntry",
+                          (0, flowable.getPlainText(), self.page, key)
+                      )
+
+          class ChapterHeading(Paragraph):
+              def __init__(self, text, style, key):
+                  super().__init__(text, style)
+                  self._bookmarkName = key
+
+          def page_decor(canvas, doc):
+              canvas.saveState()
+              if doc.page > 1:
+                  canvas.setFillColor(colors.HexColor("#555555"))
+                  canvas.setFont("Times-Italic", 8)
+                  canvas.drawCentredString(
+                      A4[0] / 2, A4[1] - 14 * mm, "THE SECOND SLIT"
+                  )
+                  canvas.setFont("Times-Roman", 9)
+                  canvas.drawCentredString(
+                      A4[0] / 2, 13 * mm, str(doc.page - 2)
+                  )
+              canvas.restoreState()
+
+          frame = Frame(
+              23 * mm, 22 * mm,
+              A4[0] - 46 * mm, A4[1] - 48 * mm,
+              id="normal"
+          )
+          doc = BookDocTemplate(
+              destination, pagesize=A4,
+              title="The Second Slit",
+              author="Original novel",
+              leftMargin=23 * mm, rightMargin=23 * mm,
+              topMargin=24 * mm, bottomMargin=22 * mm
+          )
+          doc.addPageTemplates([
+              PageTemplate(id="book", frames=[frame], onPage=page_decor)
+          ])
+
+          story = []
+          story.extend([
+              Spacer(1, 65 * mm),
+              Paragraph("THE SECOND SLIT", cover_title),
+              Spacer(1, 8 * mm),
+              Paragraph("An Original Novel", cover_subtitle),
+              PageBreak()
+          ])
+
+          toc = TableOfContents()
+          toc.levelStyles = [
+              ParagraphStyle(
+                  "TOCLevel0", fontName="Times-Roman",
+                  fontSize=11, leading=19, leftIndent=8,
+                  firstLineIndent=-8, spaceBefore=3
+              )
+          ]
+          story.extend([
+              Paragraph("Contents", toc_heading),
+              toc,
+              PageBreak()
+          ])
+
+          pattern = re.compile(
+              r"(?m)^CHAPTER\s+(\d+)\s*[—:-]\s*(.+)$"
+          )
+          matches = list(pattern.finditer(text))
+
+          if len(matches) != 23:
+              raise RuntimeError(
+                  f"Expected 23 chapter headings; found {len(matches)}"
+              )
+
+          for index, match in enumerate(matches):
+              start = match.end()
+              end = (
+                  matches[index + 1].start()
+                  if index + 1 < len(matches)
+                  else text.rfind("THE END")
+              )
+              chapter_text = text[start:end].strip()
+
+              story.append(PageBreak())
+              heading_text = (
+                  f"CHAPTER {int(match.group(1)):02d} — "
+                  f"{escape(match.group(2).strip())}"
+              )
+              story.append(ChapterHeading(
+                  heading_text, chapter_style,
+                  f"chapter-{int(match.group(1)):02d}"
+              ))
+
+              for paragraph in re.split(r"\n\s*\n", chapter_text):
+                  paragraph = paragraph.strip()
+                  if not paragraph or set(paragraph) == {"="}:
+                      continue
+                  safe = escape(paragraph).replace("\n", "<br/>")
+                  story.append(Paragraph(safe, body_style))
+
+          story.extend([
+              PageBreak(),
+              Spacer(1, 95 * mm),
+              Paragraph("THE END", cover_title)
+          ])
+
+          doc.multiBuild(story)
+          print("PDF created:", destination)
+          PY
+
+          python make_pdf.py
+
+      - name: Verify final TXT and PDF
+        run: |
+          test -s progress/output/The_Second_Slit.txt
+          test -s progress/output/The_Second_Slit.pdf
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          txt = Path("progress/output/The_Second_Slit.txt").read_text(
+              encoding="utf-8"
+          )
+          chapters = re.findall(r"(?m)^CHAPTER\s+\d+\s*[—:-]", txt)
+          if len(chapters) != 23:
+              raise SystemExit(f"Expected 23 chapters, found {len(chapters)}")
+          if "THE END" not in txt:
+              raise SystemExit("Missing THE END")
+          print("TXT validation passed.")
+          PY
+          ls -lh progress/output/The_Second_Slit.*
+
+      - name: Publish TXT and PDF as a GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: second-slit-${{ github.run_number }}
+          name: The Second Slit - Edition ${{ github.run_number }}
+          body: |
+            Automatically generated edition of The Second Slit.
+
+            Includes:
+            - Complete plain-text novel
+            - Formatted PDF with contents and page numbers
+            - 23 chapters
+          files: |
+            progress/output/The_Second_Slit.txt
+            progress/output/The_Second_Slit.pdf
+          make_latest: true
+
+      - name: Mark this novel complete
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("progress/output/status.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          data["complete"] = True
+          data["next_chapter"] = 24
+          path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+          PY
+
+          git -C progress add output
+          git -C progress commit -m "Complete The Second Slit novel"
+          git -C progress push origin HEAD:novel-progress
