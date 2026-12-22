@@ -5,21 +5,21 @@
 
 ### **DATELINE & EVENTS**  
 
-- **Chapter 5: Notebooks and the cost of memory**  
+- **Chapter 6: Jonah's blind tests**  
   - **New Facts**:  
-    - **Notebook Discovery**: Mira discovers a stack of notebooks beneath her laptop, their edges curled from years of use. The notebooks contain a mix of her mother’s letters and her own experimental notes.  
-    - **Mother’s Letters**: The first notebook is filled with her mother’s handwritten letters, including the line: *“The world is made of light and shadow, Mira. You must learn to see both.”* The letters abruptly end with the last one, which reads: *“The stripes are not just light. They are memory.”*  
-    - **Father’s Note**: The third notebook contains a single line in her father’s handwriting: *“You have to be careful, Mira. Some things are not meant to be seen.”* This line is identical to the warning he had given her the night before.  
-    - **Scientific Anomaly**: The notebooks’ contents suggest a possible link between the interference pattern and memory. The line *“The cost of memory is the price of truth”* appears in the third notebook, hinting at a deeper connection between the experiment and the phenomenon of memory loss.  
-    - **Lavender Scent**: The notebooks emit the same faint lavender scent as her mother’s perfume, reinforcing the symbolic and emotional ties between the notebooks, her mother’s legacy, and the experiment.  
-    - **Character Knowledge**: Mira begins to suspect that the notebooks are not just records of her work but a chronicle of her mother’s unspoken knowledge and her own unraveling. She starts to see the interference pattern as a reflection of memory itself, not just a physical phenomenon.  
+    - **Experiment Setup**: Jonah conducts two-phase blind tests to isolate human influence from the experiment. First phase uses standard setup (no measurements), second introduces a blind which-path detector.  
+    - **Interference Pattern Behavior**: The pattern returns unchanged in the first phase, but in the second phase, it partially reappears after the detector is active, suggesting incomplete erasure of which-path information.  
+    - **Quantum Eraser Reference**: Jonah and Mira discuss the quantum eraser, noting that the partial restoration of the pattern implies the system is reacting to an external factor beyond standard quantum mechanics.  
+    - **Memory Loss Connection**: Jonah theorizes the interference pattern may be reacting to memory loss, as the pattern’s changes mirror the phenomenon’s spread. Mira begins to see the experiment as a mirror of memory itself.  
+    - **Green Scarf’s Role**: The green scarf, still draped over the chair, is described as shimmering faintly, reinforcing its symbolic connection to the experiment and the past.  
+    - **Character Knowledge**: Mira suspects the experiment is not just a scientific anomaly but a reflection of memory’s fragility. Jonah’s fear that the pattern’s changes are tied to memory loss deepens the mystery.  
     - **Unresolved Threads**:  
-      - The notebooks’ origin (were they left intentionally or accidentally?)  
-      - The mother’s letters’ abrupt end and their connection to the interference pattern  
-      - The father’s warning and its possible relation to the experiment’s anomaly  
-      - The phrase *“the cost of memory”* and its implications for the experiment and memory loss  
-      - The lavender scent’s symbolic role in linking the past to the present  
-    - **Object Location**: The notebooks are discovered on the lab’s desk, alongside the green scarf, reinforcing the lab as a site of unresolved mysteries.  
-    - **Timeline Note**: The notebooks’ discovery deepens the mystery of the interference pattern, suggesting it may be tied to memory itself rather than just quantum mechanics.  
+      - The partial erasure of the interference pattern and its potential link to memory loss  
+      - The experiment’s reaction to an unseen force, possibly tied to the memory phenomenon  
+      - The green scarf’s symbolic role in linking the past to the present  
+      - Jonah’s unspoken unease about the experiment’s implications  
+    - **Object Location**: The green scarf remains on the lab chair, the notebooks are still on the desk, and the lavender scent persists, reinforcing the lab as a site of unresolved mysteries.  
+    - **Scientific Results**: The interference pattern’s partial restoration suggests the system is influenced by factors beyond standard quantum mechanics, possibly tied to memory loss.  
+    - **Timeline Note**: The experiment’s results deepen the mystery of the interference pattern, suggesting it may be reacting to memory itself rather than just physical laws.  
     - **Character Knowledge**: Mira’s growing realization that the experiment may be more than a scientific anomaly—it may be a mirror of her own psychological and emotional state.  
-    - **Unresolved Threads**: The notebooks’ purpose, the mother’s unexplained silence, the father’s hidden knowledge, and the experiment’s potential to transcend physical laws.
+    - **Unresolved Threads**: The experiment’s connection to memory loss, the partial erasure of the pattern, the green scarf’s symbolic role, and the need to understand the cause of the pattern’s changes.
