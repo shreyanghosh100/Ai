@@ -1,0 +1,7 @@
+Wikipedia: Double-slit experiment
+https://en.wikipedia.org/wiki/Double-slit_experiment
+
+In modern physics, the double-slit experiment demonstrates that light and matter can exhibit behavior associated with both classical particles and classical waves.  This type of experiment was first described by Thomas Young in 1801 when making his case for the wave behavior of visible light. In 1927, Davisson and Germer and, independently, George Paget Thomson and his research student Alexander Reid demonstrated that electrons show the same behavior, which was later extended to atoms and molecules. 
+
+The experiment belongs to a general class of "double path" experiments, in which two diffracted waves reconverge, creating an interference pattern. Another version is the Mach–Zehnder interferometer, which splits the beam with a beam splitter.
+In the basic version of this experiment, a coherent light source, such as a laser beam, illuminates a plate pierced by two parallel slits, and the light passing through the slits is observed on a screen behind the plate. The wave nature of light causes the light waves passing through the two slits to interfere, producing bright and dark bands on the screen – a result that would not be expected if light consisted of classical particles. However, the...
