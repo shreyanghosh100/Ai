@@ -1,9 +1,10 @@
 name: The Second Slit - AI Novel Factory
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
-  schedule:
-    - cron: "0 */6 * * *"
 
 permissions:
   contents: write
